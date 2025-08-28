@@ -13,7 +13,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { user, loading } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(true);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   if (loading) {
     return (
@@ -24,10 +24,6 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         </div>
       </div>
     );
-  }
-
-  if (!user) {
-    return <AuthModal open={true} onClose={() => {}} />;
   }
 
   return (
@@ -43,7 +39,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       
       <div className="lg:ml-64">
-        <Header onSidebarToggle={() => setSidebarOpen(true)} onCartToggle={() => setCartOpen(true)} />
+        <Header 
+          onSidebarToggle={() => setSidebarOpen(true)} 
+          onCartToggle={() => setCartOpen(true)} 
+          onAuthClick={() => setAuthModalOpen(true)}
+        />
         
         <main className="p-6" data-testid="main-content">
           {children}
@@ -51,6 +51,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       </div>
       
       <CartSidebar open={cartOpen} onClose={() => setCartOpen(false)} />
+      {authModalOpen && <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />}
     </div>
   );
 };

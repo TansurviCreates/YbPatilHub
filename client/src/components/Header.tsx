@@ -17,10 +17,11 @@ import {
 interface HeaderProps {
   onSidebarToggle: () => void;
   onCartToggle: () => void;
+  onAuthClick?: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ onSidebarToggle, onCartToggle }) => {
-  const { userProfile } = useAuth();
+const Header: React.FC<HeaderProps> = ({ onSidebarToggle, onCartToggle, onAuthClick }) => {
+  const { user, userProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { cartCount } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
@@ -107,29 +108,39 @@ const Header: React.FC<HeaderProps> = ({ onSidebarToggle, onCartToggle }) => {
             )}
           </Button>
           
-          {/* User Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="flex items-center gap-2 h-auto p-2" data-testid="button-user-menu">
-                <Avatar className="w-8 h-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm">
-                    {userProfile ? getInitials(userProfile.name) : 'U'}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden md:block text-left">
-                  <div className="text-sm font-medium" data-testid="text-user-name">
-                    {userProfile?.name || 'User'}
+          {/* User Menu or Login */}
+          {user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center gap-2 h-auto p-2" data-testid="button-user-menu">
+                  <Avatar className="w-8 h-8">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+                      {userProfile ? getInitials(userProfile.name) : 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden md:block text-left">
+                    <div className="text-sm font-medium" data-testid="text-user-name">
+                      {userProfile?.name || 'User'}
+                    </div>
                   </div>
-                </div>
-                <ChevronDown className="w-4 h-4 text-muted-foreground" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onClick={handleSignOut} data-testid="button-sign-out">
-                Sign Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={handleSignOut} data-testid="button-sign-out">
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              onClick={onAuthClick}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              data-testid="button-login"
+            >
+              Login / Register
+            </Button>
+          )}
         </div>
       </div>
     </header>

@@ -1,206 +1,228 @@
 import React, { useState } from 'react';
-import { Search, Filter, Download, Eye, Heart, MessageSquare, Upload } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FileText, Download, Eye, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
+import AuthModal from '@/components/AuthModal';
+
+const subjects = [
+  'Data Structure Using C',
+  'Database Management System', 
+  'Digital Techniques',
+  'Object Oriented Programming Using C++',
+  'Computer Graphics',
+  'Essence of Indian Constitution'
+];
+
+const examPeriods = [
+  'Summer 2024',
+  'Winter 2023',
+  'Summer 2023', 
+  'Winter 2022',
+  'Summer 2022',
+  'Winter 2021'
+];
+
+// Mock papers data organized by subjects and terms - admin can upload PDFs
+const mockPapers = subjects.flatMap(subject => 
+  examPeriods.map(period => ({
+    id: `${subject.replace(/\s+/g, '-').toLowerCase()}-${period.replace(/\s+/g, '-').toLowerCase()}`,
+    title: `${subject} - ${period}`,
+    subject,
+    term: period,
+    subjectCode: subject.split(' ').map(word => word[0]).join('').toUpperCase(),
+    fileUrl: '', // Admin can upload PDF
+    downloadCount: 0,
+    createdAt: new Date()
+  }))
+);
 
 const PreviousPapers: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTerm, setSelectedTerm] = useState('');
-  const [selectedStream, setSelectedStream] = useState('');
-  const [selectedYear, setSelectedYear] = useState('');
+  const { user } = useAuth();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [selectedSubject, setSelectedSubject] = useState('all');
 
-  // Sample papers data - in a real app, this would come from Firebase
-  const papers = [
-    {
-      id: '1',
-      title: 'Data Structures & Algorithms',
-      subjectCode: '22516',
-      term: 'Winter 2024',
-      stream: 'Computer',
-      year: '2nd',
-      downloadCount: 247,
-      commentCount: 12,
-      isBookmarked: false,
-    },
-    {
-      id: '2',
-      title: 'Web Programming',
-      subjectCode: '22518',
-      term: 'Summer 2024',
-      stream: 'Computer',
-      year: '2nd',
-      downloadCount: 189,
-      commentCount: 8,
-      isBookmarked: true,
-    },
-    {
-      id: '3',
-      title: 'Database Management',
-      subjectCode: '22515',
-      term: 'Winter 2024',
-      stream: 'Computer',
-      year: '2nd',
-      downloadCount: 321,
-      commentCount: 15,
-      isBookmarked: false,
-    },
-  ];
+  const handleDownload = (paperId: string, title: string) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    // Handle download logic
+    console.log('Downloading paper:', paperId, title);
+  };
 
-  const filteredPapers = papers.filter(paper => {
-    const matchesSearch = paper.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         paper.subjectCode.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesTerm = !selectedTerm || paper.term === selectedTerm;
-    const matchesStream = !selectedStream || paper.stream === selectedStream;
-    const matchesYear = !selectedYear || paper.year === selectedYear;
-    
-    return matchesSearch && matchesTerm && matchesStream && matchesYear;
-  });
+  const handleView = (paperId: string, title: string) => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    // Handle view logic
+    console.log('Viewing paper:', paperId, title);
+  };
+
+  const filteredPapers = selectedSubject === 'all' 
+    ? mockPapers 
+    : mockPapers.filter(paper => paper.subject === selectedSubject);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold" data-testid="page-title">Previous Year Papers</h2>
-        <Button data-testid="button-upload-paper">
-          <Upload className="w-4 h-4 mr-2" />
-          Upload Paper
-        </Button>
-      </div>
-
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Search</label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input
-                  placeholder="Subject name or code..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                  data-testid="input-search-papers"
-                />
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Term</label>
-              <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger data-testid="select-term">
-                  <SelectValue placeholder="All Terms" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Terms</SelectItem>
-                  <SelectItem value="Winter 2024">Winter 2024</SelectItem>
-                  <SelectItem value="Summer 2024">Summer 2024</SelectItem>
-                  <SelectItem value="Winter 2023">Winter 2023</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Stream</label>
-              <Select value={selectedStream} onValueChange={setSelectedStream}>
-                <SelectTrigger data-testid="select-stream">
-                  <SelectValue placeholder="All Streams" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Streams</SelectItem>
-                  <SelectItem value="Computer">Computer</SelectItem>
-                  <SelectItem value="Civil">Civil</SelectItem>
-                  <SelectItem value="Mechanical">Mechanical</SelectItem>
-                  <SelectItem value="ENTC">ENTC</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Year</label>
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger data-testid="select-year">
-                  <SelectValue placeholder="All Years" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Years</SelectItem>
-                  <SelectItem value="1st">1st Year</SelectItem>
-                  <SelectItem value="2nd">2nd Year</SelectItem>
-                  <SelectItem value="3rd">3rd Year</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+      <div className="flex flex-col space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold" data-testid="text-page-title">Previous Year Papers</h1>
+            <p className="text-muted-foreground mt-2">
+              Access question papers organized by subjects and examination periods from Summer 2024 to Winter 2021.
+            </p>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Papers Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-testid="papers-grid">
-        {filteredPapers.map((paper) => (
-          <Card key={paper.id} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle className="text-lg" data-testid={`paper-title-${paper.id}`}>
-                    {paper.title}
-                  </CardTitle>
-                  <p className="text-sm text-muted-foreground" data-testid={`paper-details-${paper.id}`}>
-                    {paper.subjectCode} • {paper.term}
-                  </p>
-                  <div className="flex gap-2 mt-2">
-                    <Badge variant="secondary">{paper.stream}</Badge>
-                    <Badge variant="outline">{paper.year} Year</Badge>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={paper.isBookmarked ? "text-destructive" : "text-muted-foreground hover:text-destructive"}
-                  data-testid={`button-bookmark-${paper.id}`}
-                >
-                  <Heart className="w-4 h-4" fill={paper.isBookmarked ? "currentColor" : "none"} />
-                </Button>
-              </div>
-            </CardHeader>
-            
-            <CardContent>
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-                <span className="flex items-center gap-1" data-testid={`paper-downloads-${paper.id}`}>
-                  <Download className="w-4 h-4" />
-                  {paper.downloadCount} downloads
-                </span>
-                <span className="flex items-center gap-1" data-testid={`paper-comments-${paper.id}`}>
-                  <MessageSquare className="w-4 h-4" />
-                  {paper.commentCount} comments
-                </span>
-              </div>
-              
-              <div className="flex gap-2">
-                <Button className="flex-1" data-testid={`button-download-${paper.id}`}>
-                  <Download className="w-4 h-4 mr-2" />
-                  Download
-                </Button>
-                <Button variant="outline" size="icon" data-testid={`button-preview-${paper.id}`}>
-                  <Eye className="w-4 h-4" />
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {filteredPapers.length === 0 && (
-        <div className="text-center py-12" data-testid="no-papers-message">
-          <div className="w-12 h-12 text-muted-foreground mx-auto mb-4 flex items-center justify-center">
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-medium mb-2">No papers found</h3>
-          <p className="text-muted-foreground">Try adjusting your search criteria</p>
         </div>
+
+        <Tabs value={selectedSubject} onValueChange={setSelectedSubject}>
+          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-7">
+            <TabsTrigger value="all" data-testid="tab-all-subjects">All</TabsTrigger>
+            {subjects.map((subject) => (
+              <TabsTrigger 
+                key={subject} 
+                value={subject}
+                className="text-xs"
+                data-testid={`tab-${subject.toLowerCase().replace(/\s+/g, '-')}`}
+              >
+                {subject.split(' ').slice(0, 2).join(' ')}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value={selectedSubject} className="mt-6">
+            {filteredPapers.length === 0 ? (
+              <Card className="text-center py-12">
+                <CardContent>
+                  <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No Papers Available</h3>
+                  <p className="text-muted-foreground">
+                    {selectedSubject === 'all' 
+                      ? 'No question papers have been uploaded yet.' 
+                      : `No papers available for ${selectedSubject}.`}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-8">
+                {subjects.map(subject => {
+                  if (selectedSubject !== 'all' && selectedSubject !== subject) return null;
+                  
+                  const subjectPapers = filteredPapers.filter(paper => paper.subject === subject);
+                  
+                  return (
+                    <div key={subject} className="space-y-4">
+                      <h2 className="text-xl font-semibold border-b pb-2" data-testid={`text-subject-${subject.toLowerCase().replace(/\s+/g, '-')}`}>
+                        {subject}
+                      </h2>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {examPeriods.map(period => {
+                          const paper = subjectPapers.find(p => p.term === period);
+                          if (!paper) return null;
+                          
+                          return (
+                            <Card key={paper.id} className="hover:shadow-lg transition-shadow">
+                              <CardHeader>
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <CardTitle className="text-base" data-testid={`text-paper-title-${paper.id}`}>
+                                      {period}
+                                    </CardTitle>
+                                    <Badge variant="outline" className="mt-2">
+                                      {paper.subjectCode}
+                                    </Badge>
+                                  </div>
+                                  <FileText className="w-6 h-6 text-blue-600 flex-shrink-0 ml-2" />
+                                </div>
+                              </CardHeader>
+                              
+                              <CardContent className="space-y-3">
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                  <Calendar className="w-4 h-4" />
+                                  <span>{period}</span>
+                                </div>
+                                
+                                {paper.fileUrl ? (
+                                  <div className="flex gap-2">
+                                    <Button 
+                                      size="sm" 
+                                      className="flex-1"
+                                      onClick={() => handleView(paper.id, paper.title)}
+                                      data-testid={`button-view-paper-${paper.id}`}
+                                    >
+                                      <Eye className="w-4 h-4 mr-1" />
+                                      View
+                                    </Button>
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      className="flex-1"
+                                      onClick={() => handleDownload(paper.id, paper.title)}
+                                      data-testid={`button-download-paper-${paper.id}`}
+                                    >
+                                      <Download className="w-4 h-4 mr-1" />
+                                      Download
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <div className="text-center py-4">
+                                    <p className="text-sm text-muted-foreground italic">
+                                      Admin can upload PDF here
+                                    </p>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      disabled
+                                      className="mt-2"
+                                    >
+                                      PDF Not Available
+                                    </Button>
+                                  </div>
+                                )}
+                                
+                                {paper.downloadCount > 0 && (
+                                  <p className="text-xs text-muted-foreground">
+                                    Downloaded {paper.downloadCount} times
+                                  </p>
+                                )}
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+
+        {/* Info card for admin */}
+        <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2 mb-2">
+              <FileText className="w-5 h-5 text-blue-600" />
+              <h3 className="font-semibold text-blue-900 dark:text-blue-100">For Administrators</h3>
+            </div>
+            <p className="text-sm text-blue-700 dark:text-blue-300">
+              As an admin, you can upload PDF files for each subject and examination period. 
+              Use the admin panel to manage question papers for all subjects from Summer 2024 to Winter 2021.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Authentication Modal */}
+      {showAuthModal && (
+        <AuthModal 
+          open={showAuthModal} 
+          onClose={() => setShowAuthModal(false)} 
+        />
       )}
     </div>
   );
