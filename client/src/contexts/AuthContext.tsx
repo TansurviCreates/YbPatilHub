@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User as FirebaseUser, onAuthStateChanged } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { auth, isFirebaseConfigured } from '@/lib/firebase';
 import { getUserProfile, UserProfile } from '@/lib/auth';
 
 interface AuthContextType {
@@ -29,11 +29,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      // If Firebase is not configured, set loading to false immediately
+      setLoading(false);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       
       if (firebaseUser) {
-        const profile = await getUserProfile(firebaseUser.uid);
+        let profile = await getUserProfile(firebaseUser.uid);
+        
+        // Temporary workaround: If profile can't be retrieved but user is admin email, create admin profile
+        if (!profile && firebaseUser.email === 'tansurvii2124@gmail.com') {
+          profile = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            name: 'Administrator',
+            stream: 'Admin',
+            year: 'Admin',
+            isAdmin: true,
+            createdAt: new Date(),
+          };
+        }
+        
         setUserProfile(profile);
       } else {
         setUserProfile(null);

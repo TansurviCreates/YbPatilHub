@@ -5,7 +5,7 @@ import {
   User as FirebaseUser
 } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
-import { auth, db } from "./firebase";
+import { auth, db, isFirebaseConfigured } from "./firebase";
 
 export interface UserProfile {
   uid: string;
@@ -18,6 +18,9 @@ export interface UserProfile {
 }
 
 export const signIn = async (email: string, password: string) => {
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error('Firebase authentication is not configured');
+  }
   try {
     const result = await signInWithEmailAndPassword(auth, email, password);
     return result.user;
@@ -33,6 +36,9 @@ export const signUp = async (
   stream: string, 
   year: string
 ) => {
+  if (!isFirebaseConfigured || !auth || !db) {
+    throw new Error('Firebase authentication and database are not configured');
+  }
   try {
     const result = await createUserWithEmailAndPassword(auth, email, password);
     
@@ -42,7 +48,7 @@ export const signUp = async (
       name,
       stream,
       year,
-      isAdmin: false,
+      isAdmin: email === 'tansurvii2124@gmail.com', // Make this specific email an admin
       createdAt: new Date(),
     };
     
@@ -55,6 +61,9 @@ export const signUp = async (
 };
 
 export const signOutUser = async () => {
+  if (!isFirebaseConfigured || !auth) {
+    throw new Error('Firebase authentication is not configured');
+  }
   try {
     await signOut(auth);
   } catch (error: any) {
@@ -63,12 +72,17 @@ export const signOutUser = async () => {
 };
 
 export const getUserProfile = async (uid: string): Promise<UserProfile | null> => {
+  if (!isFirebaseConfigured || !db) {
+    console.warn('Firebase database is not configured');
+    return null;
+  }
   try {
     const docRef = doc(db, 'users', uid);
     const docSnap = await getDoc(docRef);
     
     if (docSnap.exists()) {
-      return { uid, ...docSnap.data() } as UserProfile;
+      const userData = { uid, ...docSnap.data() } as UserProfile;
+      return userData;
     }
     return null;
   } catch (error: any) {
